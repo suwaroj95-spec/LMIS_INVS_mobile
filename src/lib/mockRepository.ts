@@ -206,8 +206,8 @@ const enrichRequisition = (requisition: Requisition, index: number): Requisition
     assetNumber: requisition.assetNumber ?? (material?.assetType === "บริภัณฑ์" ? `ASSET-${requisition.nsn.slice(-5)}` : undefined),
     vehicleNum: requisition.vehicleNum ?? undefined,
     projectCode: requisition.projectCode ?? "INVS",
-    cancelReason: requisition.cancelReason ?? (invsStatus.authorizationStatus === "CANCELLED" ? "ยกเลิกโดยหน่วยเบิก (mock)" : undefined),
-    closedReason: requisition.closedReason ?? (invsStatus.authorizationStatus === "CLOSED" ? "จ่ายครบและปิดรายการ (mock)" : undefined),
+    cancelReason: requisition.cancelReason ?? (invsStatus.authorizationStatus === "CANCELLED" ? "ยกเลิกโดยหน่วยเบิก" : undefined),
+    closedReason: requisition.closedReason ?? (invsStatus.authorizationStatus === "CLOSED" ? "จ่ายครบและปิดรายการ" : undefined),
     timelineSteps: buildInvsIssueTimeline(requisition.createdDate, invsStatus.authorizationStatus, invsStatus.progressRank, invsStatus.issueType)
   };
 };

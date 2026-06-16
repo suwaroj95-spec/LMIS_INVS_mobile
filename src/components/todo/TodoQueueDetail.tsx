@@ -41,15 +41,15 @@ export function TodoQueueDetail({ queue, documents }: TodoQueueDetailProps) {
 
       <section className="rounded-lg bg-white p-3 shadow-sm">
         <div className="flex flex-wrap gap-2">
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">status: {queue.statusCode ?? "-"}</span>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">route: {queue.route}</span>
+          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">สถานะ: {queue.statusCode ?? "-"}</span>
+          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">เส้นทางงาน: {queue.route}</span>
           <span className={`rounded-full px-3 py-1 text-xs font-bold ${priorityClass[queue.priority]}`}>{priorityLabel[queue.priority]}</span>
         </div>
       </section>
 
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-black text-navy">รายการเอกสารตัวอย่าง</h3>
+          <h3 className="text-sm font-black text-navy">รายการเอกสารในคิว</h3>
           <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-500">{documents.length} รายการ</span>
         </div>
         <div className="grid gap-3 lg:grid-cols-2">
@@ -81,7 +81,7 @@ export function TodoQueueDetail({ queue, documents }: TodoQueueDetailProps) {
                   <dd className="font-bold text-navy">{document.agingDays} วัน</dd>
                 </div>
               </dl>
-              <p className="mt-3 rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">{document.itemNameTh ?? "เอกสาร mock สำหรับสาธิต Queue Detail"}</p>
+              <p className="mt-3 rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">{document.itemNameTh ?? "เอกสารในคิวงานนี้ยังไม่มีชื่อพัสดุ"}</p>
             </article>
           ))}
         </div>
@@ -89,4 +89,3 @@ export function TodoQueueDetail({ queue, documents }: TodoQueueDetailProps) {
     </div>
   );
 }
-

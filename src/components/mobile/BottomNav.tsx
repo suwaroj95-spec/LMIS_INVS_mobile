@@ -6,11 +6,11 @@ interface BottomNavProps {
 }
 
 const items: Array<{ view: AppView; label: string; icon: string }> = [
-  { view: "home", label: "Dashboard", icon: "⌂" },
-  { view: "queues", label: "Queue", icon: "▤" },
-  { view: "approval", label: "Approval", icon: "✓" },
-  { view: "search", label: "Search", icon: "⌕" },
-  { view: "profile", label: "Profile", icon: "◎" }
+  { view: "home", label: "ภาพรวม", icon: "⌂" },
+  { view: "queues", label: "คิวงาน", icon: "▤" },
+  { view: "approval", label: "อนุมัติ", icon: "✓" },
+  { view: "search", label: "ค้นหา", icon: "⌕" },
+  { view: "profile", label: "ผู้ใช้", icon: "◎" }
 ];
 
 export function BottomNav({ active, onNavigate }: BottomNavProps) {

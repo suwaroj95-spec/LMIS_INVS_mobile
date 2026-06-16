@@ -6,8 +6,8 @@ const repositoryName = process.env.GITHUB_REPOSITORY?.split("/")[1];
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? (isGithubPages && repositoryName ? `/${repositoryName}` : "");
 
 export const metadata: Metadata = {
-  title: "LMIS Supply Catalog Mobile Mask",
-  description: "Mobile-first demo for RTAF SUPER APPS supply catalog lookup",
+  title: "LMIS INVS Mobile",
+  description: "Mobile-first LMIS INVS supply catalog and requisition lookup for RTAF users",
   manifest: `${basePath}/manifest.json`
 };
 

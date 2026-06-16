@@ -5,10 +5,10 @@
 ## ฟังก์ชันที่เพิ่มในระบบ
 
 - Role-Based To Do Dashboard สำหรับ 5 บทบาทหลัก: คลังใหญ่, คลังกลาง, คลังหน่วย, หน่วยผู้ใช้, กองโรงงาน
-- Queue งานค้างที่กดดูรายการเอกสาร mock ได้
-- Approval Center รวมงานรออนุมัติหลาย process ไว้ที่เดียว
+- คิวงานค้างที่กดดูรายการเอกสารตัวอย่างได้
+- ศูนย์อนุมัติรวมงานรออนุมัติหลาย process ไว้ที่เดียว
 - Material Status Summary ตามบทบาท
-- Notification Rules แบบ read-only mock สำหรับแนวทาง send mail/notification
+- กฎแจ้งเตือนแบบ read-only สำหรับแนวทางส่ง email/notification
 - News Board พร้อมข้อความตัวอย่างเรื่องการแก้ไขหน่วยนับ
 
 ## Mapping หลัก
@@ -24,7 +24,7 @@
 | Approval Center | `src/components/todo/ApprovalCenter.tsx` |
 | Backend adapter note | `src/lib/lmisRepository.ts` |
 
-## บทบาทที่รองรับใน Demo
+## บทบาทที่รองรับในข้อมูลตัวอย่าง
 
 | Role code | บทบาท |
 | --- | --- |
@@ -44,4 +44,3 @@
 - `GET /api/invs/news?roleCode=&unitCode=`
 
 ระบบจริงต้องให้ backend ตรวจสิทธิ์ role/unit จาก session หรือ token เสมอ ไม่ควรเชื่อ roleCode/unitCode ที่ส่งจาก frontend โดยตรง
-

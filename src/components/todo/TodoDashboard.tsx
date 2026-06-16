@@ -26,20 +26,20 @@ const processGroups = (queues: TodoQueueItem[]) => Array.from(new Set(queues.map
 
 export function TodoDashboard({ data, roles, selectedRole, onRoleChange, onOpenQueue, onOpenApproval, mode = "dashboard" }: TodoDashboardProps) {
   const groups = processGroups(data.queues);
-  const queueTitle = mode === "queues" ? "Queue งานค้างทั้งหมด" : "งานค้างที่ต้องติดตาม";
+  const queueTitle = mode === "queues" ? "คิวงานค้างทั้งหมด" : "งานค้างที่ต้องติดตาม";
 
   return (
     <div className="space-y-4">
       <section className="rounded-lg bg-navy p-4 text-white shadow-glow lg:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-cyan">INVS To Do Dashboard</p>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-cyan">INVS Work Dashboard</p>
             <h2 className="mt-2 text-2xl font-black">{data.profile.roleName}</h2>
             <p className="mt-1 text-sm text-blue-100">{data.profile.unitCode} / {data.profile.permissionLevel}</p>
-            <p className="mt-2 text-xs text-blue-100">ข้อมูล mock จาก TODOLIST knowledge อัปเดต {data.asOfDate}</p>
+            <p className="mt-2 text-xs text-blue-100">ข้อมูลอ่านอย่างเดียวจากชุดข้อมูลปัจจุบัน อัปเดต {data.asOfDate}</p>
           </div>
           <label className="block lg:w-72">
-            <span className="text-xs font-bold text-blue-100">จำลองบทบาท</span>
+            <span className="text-xs font-bold text-blue-100">บทบาทที่ต้องการดู</span>
             <select
               value={selectedRole}
               onChange={(event) => onRoleChange(event.target.value as TodoRoleCode)}
@@ -69,13 +69,13 @@ export function TodoDashboard({ data, roles, selectedRole, onRoleChange, onOpenQ
             <div className="flex items-center justify-between gap-3">
               <h3 className="text-sm font-black text-navy">ศูนย์อนุมัติ</h3>
               <button type="button" onClick={onOpenApproval} className="rounded-full bg-navy px-3 py-2 text-xs font-bold text-white">
-                เปิด Approval Center
+                เปิดศูนย์อนุมัติ
               </button>
             </div>
             <p className="mt-2 text-sm leading-6 text-slate-500">รวมรายการรออนุมัติทุกประเภท เช่น ใบเบิก ใบส่งคืน ใบจ่าย และใบสำรวจ เพื่อให้หัวหน้าหน่วยเห็นงานค้างในที่เดียว</p>
           </div>
           <div className="rounded-lg bg-cyan-50 p-4 shadow-sm">
-            <h3 className="text-sm font-black text-navy">Process Group</h3>
+            <h3 className="text-sm font-black text-navy">กลุ่มกระบวนงาน</h3>
             <div className="mt-3 flex flex-wrap gap-2">
               {groups.map((group) => (
                 <span key={group} className="rounded-full bg-white px-3 py-1 text-xs font-bold text-air-force">{group}</span>
@@ -88,7 +88,7 @@ export function TodoDashboard({ data, roles, selectedRole, onRoleChange, onOpenQ
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-sm font-black text-navy">{queueTitle}</h3>
-          <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-500">{data.queues.length} queue</span>
+          <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-500">{data.queues.length} คิว</span>
         </div>
         <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
           {data.queues.map((queue) => (
@@ -137,7 +137,7 @@ export function TodoDashboard({ data, roles, selectedRole, onRoleChange, onOpenQ
 
         <div className="space-y-3">
           <div className="rounded-lg bg-white p-4 shadow-sm">
-            <h3 className="text-sm font-black text-navy">Notification Rules</h3>
+            <h3 className="text-sm font-black text-navy">กฎแจ้งเตือน</h3>
             <div className="mt-3 space-y-2">
               {data.notificationRules.slice(0, 3).map((rule) => (
                 <div key={rule.id} className="rounded-lg bg-slate-50 p-3">
@@ -158,4 +158,3 @@ export function TodoDashboard({ data, roles, selectedRole, onRoleChange, onOpenQ
     </div>
   );
 }
-

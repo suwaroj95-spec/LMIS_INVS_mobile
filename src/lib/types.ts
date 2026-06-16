@@ -1,5 +1,7 @@
 export type SearchMode = "name" | "nsn" | "partNumber" | "srd";
 
+export type DataSourceMode = "lmis" | "demo";
+
 export type ControlFlag =
   | "LOT Control"
   | "พัสดุใช้คงรูป"
@@ -282,4 +284,25 @@ export interface TodoDashboardData {
   materialStatuses: MaterialStatusSummary[];
   notificationRules: NotificationRule[];
   news: NewsBoardItem[];
+}
+
+export interface AuthenticatedUser {
+  userId?: string;
+  userName: string;
+  email: string;
+  employeeName: string;
+  employeeNumber?: string;
+  organizationId?: string;
+  organizationCode?: string;
+  organizationName?: string;
+  departmentId?: string;
+  departmentCode?: string;
+  departmentName?: string;
+  responsibilities: Array<{
+    responsibilityId?: string;
+    responsibilityName: string;
+    applicationCode?: string;
+    menuId?: string;
+  }>;
+  mode: DataSourceMode;
 }

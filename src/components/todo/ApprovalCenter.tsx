@@ -12,7 +12,7 @@ export function ApprovalCenter({ roleCode, documents }: ApprovalCenterProps) {
   return (
     <div className="space-y-4">
       <section className="rounded-lg bg-navy p-4 text-white shadow-glow">
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-cyan">Approval Center</p>
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-cyan">ศูนย์อนุมัติ</p>
         <h2 className="mt-2 text-2xl font-black">งานรออนุมัติรวม</h2>
         <p className="mt-2 text-sm text-blue-100">บทบาท {roleCode} / รวมใบเบิก ใบส่งคืน ใบจ่าย ใบสำรวจ และ workflow ที่ต้องตัดสินใจ</p>
         <div className="mt-4 grid grid-cols-3 gap-2 text-xs font-bold">
@@ -32,7 +32,7 @@ export function ApprovalCenter({ roleCode, documents }: ApprovalCenterProps) {
       </section>
 
       <section className="rounded-lg bg-cyan-50 p-3 text-sm leading-6 text-navy">
-        หน้านี้เป็น mock read-only สำหรับรวมงานรออนุมัติ เมื่อเชื่อมระบบจริง action เช่น อนุมัติ ปฏิเสธ หรือส่งกลับแก้ไขควรเรียก audited command API แยกจาก endpoint อ่านข้อมูล
+        หน้านี้รวมงานรออนุมัติแบบอ่านอย่างเดียว หากเปิดคำสั่งอนุมัติ ปฏิเสธ หรือส่งกลับแก้ไข ควรเรียกใช้ audited command API แยกจาก endpoint สำหรับอ่านข้อมูล
       </section>
 
       <div className="grid gap-3 lg:grid-cols-2">
@@ -78,10 +78,9 @@ export function ApprovalCenter({ roleCode, documents }: ApprovalCenterProps) {
       {!documents.length ? (
         <section className="rounded-lg bg-white p-5 text-center shadow-sm">
           <h3 className="font-black text-navy">ไม่มีงานรออนุมัติ</h3>
-          <p className="mt-2 text-sm text-slate-500">บทบาทนี้ยังไม่มี queue ที่มีคำว่าอนุมัติใน mock data</p>
+          <p className="mt-2 text-sm text-slate-500">บทบาทนี้ยังไม่มีคิวงานอนุมัติในชุดข้อมูลปัจจุบัน</p>
         </section>
       ) : null}
     </div>
   );
 }
-

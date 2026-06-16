@@ -12,14 +12,28 @@ import { TodoDashboard } from "@/components/todo/TodoDashboard";
 import { TodoQueueDetail } from "@/components/todo/TodoQueueDetail";
 import { AppShell } from "@/components/mobile/AppShell";
 import type { AppView } from "@/components/mobile/BottomNav";
-import { DemoModeBanner } from "@/components/mobile/DemoModeBanner";
+import { DataSourceBanner } from "@/components/mobile/DataSourceBanner";
 import { EmptyState } from "@/components/mobile/EmptyState";
 import { LoadingSkeleton } from "@/components/mobile/LoadingSkeleton";
 import { materials } from "@/lib/mockData";
-import { catalogRepository } from "@/lib/mockRepository";
-import { roleProfiles } from "@/lib/todoData";
 import { clearHistory, readHistory, saveHistoryItem } from "@/lib/localStorage";
-import type { Material, MaterialMatch, Requisition, SearchFilters, SearchHistoryItem, SearchMode, SearchResult, TodoDashboardData, TodoDocument, TodoQueueItem, TodoRoleCode } from "@/lib/types";
+import { RTAF_EMAIL_DOMAIN, isValidRtafEmailName, normalizeRtafEmailName } from "@/lib/lmisAuth";
+import { catalogRepository, isLmisApiConfigured, loginWithRtafEmailName } from "@/lib/lmisRepository";
+import { roleProfiles } from "@/lib/todoData";
+import type {
+  AuthenticatedUser,
+  Material,
+  MaterialMatch,
+  Requisition,
+  SearchFilters,
+  SearchHistoryItem,
+  SearchMode,
+  SearchResult,
+  TodoDashboardData,
+  TodoDocument,
+  TodoQueueItem,
+  TodoRoleCode
+} from "@/lib/types";
 
 type Screen = "home" | "queueList" | "todoQueue" | "approval" | "search" | "detail" | "srdMaterials" | "requisition" | "history" | "profile";
 
@@ -29,18 +43,31 @@ const emptyResult: SearchResult = {
   nsnCandidates: []
 };
 
-const fieldRow = (label: string, value?: string | number) => (
+const fieldRow = (label: string, value?: string | number | null) => (
   <div className="rounded-lg bg-slate-50 p-3">
     <p className="text-xs text-slate-500">{label}</p>
     <p className="mt-1 break-words text-sm font-bold text-navy">{value || "-"}</p>
   </div>
 );
 
+const titleByScreen: Record<Screen, string> = {
+  home: "ภาพรวม",
+  queueList: "คิวงานค้าง",
+  todoQueue: "รายละเอียดคิวงาน",
+  approval: "ศูนย์อนุมัติ",
+  search: "ค้นหาพัสดุ",
+  detail: "รายละเอียดพัสดุ",
+  srdMaterials: "พัสดุในแบบบริภัณฑ์",
+  requisition: "สถานะใบเบิก",
+  history: "ประวัติการค้นหา",
+  profile: "ข้อมูลผู้ใช้"
+};
+
 export default function Page() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [loginEmail, setLoginEmail] = useState("");
-  const [loginPassword, setLoginPassword] = useState("");
+  const [authenticatedUser, setAuthenticatedUser] = useState<AuthenticatedUser | undefined>();
+  const [rtafEmailName, setRtafEmailName] = useState("");
   const [loginError, setLoginError] = useState("");
+  const [loginLoading, setLoginLoading] = useState(false);
   const [screen, setScreen] = useState<Screen>("home");
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState<SearchMode>("name");
@@ -59,12 +86,15 @@ export default function Page() {
   const [todoDocuments, setTodoDocuments] = useState<TodoDocument[]>([]);
   const [approvalDocuments, setApprovalDocuments] = useState<TodoDocument[]>([]);
 
+  const apiConfigured = isLmisApiConfigured();
+  const dataMode = authenticatedUser?.mode ?? "demo";
+
   useEffect(() => {
     setHistory(readHistory());
   }, []);
 
   useEffect(() => {
-    if (!isLoggedIn) return;
+    if (!authenticatedUser) return;
     let active = true;
     setTodoLoading(true);
     catalogRepository
@@ -79,7 +109,7 @@ export default function Page() {
     return () => {
       active = false;
     };
-  }, [isLoggedIn, selectedRole]);
+  }, [authenticatedUser, selectedRole]);
 
   const activeView: AppView =
     screen === "profile"
@@ -128,21 +158,28 @@ export default function Page() {
     if (view === "profile") setScreen("profile");
   };
 
-  const handleLogin = () => {
-    if (!loginEmail.endsWith("@rtaf.mi.th")) {
-      setLoginError("กรุณาใช้ RTAF Email ที่ลงท้ายด้วย @rtaf.mi.th");
+  const handleLogin = async () => {
+    const emailName = normalizeRtafEmailName(rtafEmailName);
+    if (!emailName || !isValidRtafEmailName(emailName)) {
+      setLoginError("กรุณากรอกเฉพาะชื่ออีเมล ทอ. เช่น somchai ไม่ต้องใส่ @rtaf.mi.th");
       return;
     }
-    if (!loginPassword.trim()) {
-      setLoginError("กรุณากรอกรหัสผ่านสำหรับ Demo Login");
-      return;
-    }
+
+    setLoginLoading(true);
     setLoginError("");
-    setIsLoggedIn(true);
-    setScreen("home");
+    try {
+      const user = await loginWithRtafEmailName(emailName);
+      setAuthenticatedUser(user);
+      setRtafEmailName(emailName);
+      setScreen("home");
+    } catch (error) {
+      setLoginError(error instanceof Error ? error.message : "ไม่สามารถเข้าสู่ระบบ LMIS ได้");
+    } finally {
+      setLoginLoading(false);
+    }
   };
 
-  const selectMaterial = async (material: Material) => {
+  const handleSelectMaterial = async (material: Material) => {
     setLoading(true);
     setSelectedMaterial(material);
     setCandidates(await catalogRepository.getNsnCandidates(material.id));
@@ -158,7 +195,7 @@ export default function Page() {
     setLoading(false);
 
     if (result.exactMatches.length === 1) {
-      await selectMaterial(result.exactMatches[0].material);
+      await handleSelectMaterial(result.exactMatches[0].material);
     } else {
       setScreen("search");
     }
@@ -217,7 +254,7 @@ export default function Page() {
     setScreen("home");
   };
 
-  const handleHistoryOpen = async (item: SearchHistoryItem) => {
+  const handleOpenHistoryItem = async (item: SearchHistoryItem) => {
     const material = await catalogRepository.getMaterialById(item.materialId);
     if (!material) return;
     setSelectedMaterial(material);
@@ -225,50 +262,56 @@ export default function Page() {
     await handleCheckRequisition(material);
   };
 
-  const clearAllHistory = () => {
+  const handleClearSearchHistory = () => {
     clearHistory();
     setHistory([]);
   };
 
-  if (!isLoggedIn) {
+  if (!authenticatedUser) {
+    const emailName = normalizeRtafEmailName(rtafEmailName);
+
     return (
       <main className="grid min-h-screen place-items-center px-4 py-8">
-      <section className="w-full max-w-md animate-slide-up rounded-lg bg-white p-5 shadow-glow lg:max-w-lg">
+        <section className="w-full max-w-md animate-slide-up rounded-lg bg-white p-5 shadow-glow lg:max-w-lg">
           <div className="rounded-lg bg-navy p-5 text-white">
             <div className="flex items-center justify-between gap-4">
               <div className="grid h-14 w-14 place-items-center rounded-lg bg-cyan-300/15 text-lg font-black text-sky-cyan">LMIS</div>
-              <span className="rounded-full bg-cyan-300 px-3 py-1 text-xs font-black text-navy">Demo Mode</span>
+              <span className="rounded-full bg-cyan-300 px-3 py-1 text-xs font-black text-navy">
+                {apiConfigured ? "LMIS API" : "โหมดตัวอย่าง"}
+              </span>
             </div>
-            <h1 className="mt-5 text-2xl font-black leading-tight">RTAF SUPER APPS</h1>
-            <p className="mt-2 text-sm leading-6 text-blue-100">LMIS Supply Catalog Mobile Mask สำหรับค้นหาพัสดุและตรวจสถานะใบเบิก</p>
+            <h1 className="mt-5 text-2xl font-black leading-tight">LMIS INVS Mobile</h1>
+            <p className="mt-2 text-sm leading-6 text-blue-100">ค้นหาพัสดุ ตรวจสอบหมายเลขพัสดุ และติดตามสถานะใบเบิกสำหรับผู้ใช้งาน ทอ.</p>
           </div>
 
           <div className="mt-5 space-y-3">
+            <DataSourceBanner mode="demo" apiConfigured={apiConfigured} compact />
             <label className="block">
-              <span className="text-sm font-bold text-navy">RTAF Email</span>
-              <input
-                value={loginEmail}
-                onChange={(event) => setLoginEmail(event.target.value)}
-                placeholder="name@rtaf.mi.th"
-                className="mt-2 min-h-12 w-full rounded-lg border border-slate-200 px-4 outline-none ring-cyan-300 focus:ring-2"
-              />
+              <span className="text-sm font-bold text-navy">ชื่ออีเมล ทอ.</span>
+              <div className="mt-2 flex min-h-12 overflow-hidden rounded-lg border border-slate-200 bg-white ring-cyan-300 focus-within:ring-2">
+                <input
+                  value={rtafEmailName}
+                  onChange={(event) => setRtafEmailName(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") void handleLogin();
+                  }}
+                  placeholder="เช่น somchai"
+                  className="min-w-0 flex-1 px-4 outline-none"
+                />
+                <span className="grid place-items-center border-l border-slate-200 bg-slate-50 px-3 text-sm font-bold text-slate-500">
+                  @{RTAF_EMAIL_DOMAIN}
+                </span>
+              </div>
             </label>
-            <label className="block">
-              <span className="text-sm font-bold text-navy">Password</span>
-              <input
-                value={loginPassword}
-                onChange={(event) => setLoginPassword(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") handleLogin();
-                }}
-                type="password"
-                placeholder="ใส่อะไรก็ได้สำหรับ Demo"
-                className="mt-2 min-h-12 w-full rounded-lg border border-slate-200 px-4 outline-none ring-cyan-300 focus:ring-2"
-              />
-            </label>
+            {emailName ? <p className="text-xs font-semibold text-slate-500">ระบบจะตรวจสอบเป็น {emailName}@{RTAF_EMAIL_DOMAIN}</p> : null}
             {loginError ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{loginError}</p> : null}
-            <button type="button" onClick={handleLogin} className="min-h-12 w-full rounded-lg bg-air-force text-base font-black text-white">
-              เข้าสู่ระบบ Demo
+            <button
+              type="button"
+              onClick={() => void handleLogin()}
+              disabled={loginLoading}
+              className="min-h-12 w-full rounded-lg bg-air-force text-base font-black text-white disabled:cursor-wait disabled:opacity-70"
+            >
+              {loginLoading ? "กำลังเข้าสู่ระบบ..." : "เข้าสู่ระบบ"}
             </button>
           </div>
         </section>
@@ -276,32 +319,11 @@ export default function Page() {
     );
   }
 
-  const title =
-    screen === "home"
-      ? "Dashboard"
-      : screen === "queueList"
-        ? "Queue งานค้าง"
-        : screen === "todoQueue"
-          ? "รายละเอียด Queue"
-          : screen === "approval"
-            ? "Approval Center"
-            : screen === "search"
-              ? "ค้นหาพัสดุ"
-              : screen === "detail"
-                ? "รายละเอียดพัสดุ"
-                : screen === "srdMaterials"
-                  ? "พัสดุในแบบบริภัณฑ์"
-                  : screen === "requisition"
-                    ? "สถานะใบเบิก"
-                    : screen === "history"
-                      ? "ประวัติการค้นหา"
-                      : "Profile";
-
   return (
     <AppShell
       active={activeView}
-      title={title}
-      subtitle="LMIS Supply Catalog Mobile Mask"
+      title={titleByScreen[screen]}
+      subtitle="LMIS INVS Mobile"
       onNavigate={navigate}
       onBack={
         screen === "detail" || screen === "srdMaterials" || screen === "requisition" || screen === "todoQueue" || screen === "approval"
@@ -321,12 +343,19 @@ export default function Page() {
               onOpenApproval={handleOpenApprovalCenter}
             />
           ) : null}
-          <HomeView onSearchName={() => { setMode("name"); setScreen("search"); }} onSearchNsn={() => { setMode("nsn"); setScreen("search"); }} onHistory={() => { setHistory(readHistory()); setScreen("history"); }} />
+          <HomeView
+            mode={dataMode}
+            apiConfigured={apiConfigured}
+            onSearchName={() => { setMode("name"); setScreen("search"); }}
+            onSearchNsn={() => { setMode("nsn"); setScreen("search"); }}
+            onHistory={() => { setHistory(readHistory()); setScreen("history"); }}
+          />
         </div>
       ) : null}
 
       {screen === "queueList" ? (
         <div className="space-y-4">
+          <DataSourceBanner mode={dataMode} apiConfigured={apiConfigured} />
           {todoLoading && !todoDashboard ? <LoadingSkeleton /> : todoDashboard ? (
             <TodoDashboard
               data={todoDashboard}
@@ -351,7 +380,7 @@ export default function Page() {
 
       {screen === "search" ? (
         <div className="space-y-4">
-          <DemoModeBanner />
+          <DataSourceBanner mode={dataMode} apiConfigured={apiConfigured} />
           <SearchBar
             query={query}
             mode={mode}
@@ -365,7 +394,7 @@ export default function Page() {
             }}
           />
           <FilterSheet filters={filters} onChange={setFilters} />
-          {loading ? <LoadingSkeleton /> : <SearchResults result={searchResult} mode={mode} onSelect={selectMaterial} />}
+          {loading ? <LoadingSkeleton /> : <SearchResults result={searchResult} mode={mode} onSelect={handleSelectMaterial} />}
         </div>
       ) : null}
 
@@ -374,7 +403,7 @@ export default function Page() {
           material={selectedMaterial}
           candidates={candidates}
           loading={loading}
-          onSelectCandidate={selectMaterial}
+          onSelectCandidate={handleSelectMaterial}
           onCheckRequisition={() => handleCheckRequisition()}
           onOpenSrdMaterials={() => handleOpenSrdMaterials()}
           onSaveHistory={() => {
@@ -401,7 +430,7 @@ export default function Page() {
           sourceMaterial={selectedMaterial}
           materials={srdMaterials}
           loading={loading}
-          onSelect={selectMaterial}
+          onSelect={handleSelectMaterial}
         />
       ) : null}
 
@@ -409,14 +438,26 @@ export default function Page() {
         <RequisitionView material={selectedMaterial} requisitions={requisitions} loading={loading} onNewSearch={() => setScreen("search")} onSimilar={() => setScreen("detail")} />
       ) : null}
 
-      {screen === "history" ? <HistoryView history={history} onOpen={handleHistoryOpen} onClear={clearAllHistory} /> : null}
+      {screen === "history" ? (
+        <HistoryView
+          mode={dataMode}
+          apiConfigured={apiConfigured}
+          history={history}
+          onOpen={handleOpenHistoryItem}
+          onClear={handleClearSearchHistory}
+        />
+      ) : null}
 
       {screen === "profile" ? (
         <ProfileView
-          email={loginEmail}
+          user={authenticatedUser}
+          apiConfigured={apiConfigured}
           onLogout={() => {
-            setIsLoggedIn(false);
-            setLoginPassword("");
+            setAuthenticatedUser(undefined);
+            setTodoDashboard(undefined);
+            setSelectedTodoQueue(undefined);
+            setTodoDocuments([]);
+            setApprovalDocuments([]);
           }}
         />
       ) : null}
@@ -424,14 +465,26 @@ export default function Page() {
   );
 }
 
-function HomeView({ onSearchName, onSearchNsn, onHistory }: { onSearchName: () => void; onSearchNsn: () => void; onHistory: () => void }) {
+function HomeView({
+  mode,
+  apiConfigured,
+  onSearchName,
+  onSearchNsn,
+  onHistory
+}: {
+  mode: "lmis" | "demo";
+  apiConfigured: boolean;
+  onSearchName: () => void;
+  onSearchNsn: () => void;
+  onHistory: () => void;
+}) {
   return (
     <div className="space-y-4">
-      <DemoModeBanner />
+      <DataSourceBanner mode={mode} apiConfigured={apiConfigured} />
       <section className="rounded-lg bg-navy p-5 text-white shadow-glow lg:p-6">
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-cyan">INVS / Supply Catalogs</p>
-        <h2 className="mt-3 text-2xl font-black leading-tight">พัสดุ</h2>
-        <p className="mt-2 text-sm leading-6 text-blue-100">ค้นหาพัสดุ ตรวจสอบหมายเลขพัสดุ และสถานะใบเบิก</p>
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-cyan">INVS / Supply Catalog</p>
+        <h2 className="mt-3 text-2xl font-black leading-tight">ระบบค้นหาพัสดุ</h2>
+        <p className="mt-2 text-sm leading-6 text-blue-100">ค้นหาพัสดุ ตรวจสอบหมายเลขพัสดุ และติดตามสถานะใบเบิกจากข้อมูล LMIS แบบอ่านอย่างเดียว</p>
         <button type="button" onClick={onSearchName} className="mt-5 min-h-12 w-full rounded-lg bg-sky-cyan text-sm font-black text-navy">
           เริ่มค้นหาพัสดุ
         </button>
@@ -451,8 +504,8 @@ function HomeView({ onSearchName, onSearchNsn, onHistory }: { onSearchName: () =
         </button>
       </section>
       <section className="rounded-lg bg-white p-4 shadow-sm">
-        <h3 className="font-bold text-navy">Mobile Mask Concept</h3>
-        <p className="mt-2 text-sm leading-6 text-slate-500">ออกแบบใหม่จาก desktop form ของ LMIS WEB Application ให้เหมาะกับนิ้วแตะ มี card, chip, badge, bottom navigation และ timeline สำหรับการสาธิตบนมือถือจริง</p>
+        <h3 className="font-bold text-navy">เหมาะกับการใช้งานบนมือถือ</h3>
+        <p className="mt-2 text-sm leading-6 text-slate-500">ปรับรูปแบบจาก LMIS Web เดิมให้ค้นหาและเปิดรายละเอียดด้วยนิ้วแตะได้เร็วขึ้น โดยยังคงความหมายของข้อมูลพัสดุและใบเบิกจากระบบเดิม</p>
       </section>
     </div>
   );
@@ -464,7 +517,7 @@ function SearchResults({ result, mode, onSelect }: { result: SearchResult; mode:
   if (!allMatches.length) {
     return (
       <EmptyState
-        title={mode === "srd" ? "ไม่พบพัสดุในแบบบริภัณฑ์นี้" : "ไม่พบชื่อพัสดุที่ตรงกัน"}
+        title={mode === "srd" ? "ไม่พบพัสดุในแบบบริภัณฑ์นี้" : "ไม่พบรายการพัสดุที่ตรงกัน"}
         description={mode === "srd" ? "ลองพิมพ์รหัส SRD เช่น SRD-CIV-01 หรือชื่อแบบบริภัณฑ์ เช่น งานโยธา, ระบบล้อ" : "ลองพิมพ์ชื่อบางส่วน หมายเลข NSN หรือ Part Number เช่น ฝาครอบ, 5335357070100, CV-028-050"}
       />
     );
@@ -523,52 +576,51 @@ function MaterialDetailView({
 
       <DetailSection title="ข้อมูลทั่วไป">
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
-          {fieldRow("Inventory Code", material.inventoryCode ?? material.nsn)}
+          {fieldRow("รหัสพัสดุ", material.inventoryCode ?? material.nsn)}
           {fieldRow("NSN", material.nsn)}
-          {fieldRow("Inventory Item ID", material.inventoryItemId)}
+          {fieldRow("รหัสรายการพัสดุ", material.inventoryItemId)}
           {fieldRow("NIIN", material.niin)}
           {fieldRow("FSC", material.fsc)}
           {fieldRow("FSG", material.fsg)}
-          {fieldRow("Part Number", material.partNumbers.join(", "))}
+          {fieldRow("หมายเลขชิ้นส่วน", material.partNumbers.join(", "))}
           {fieldRow("INC", material.inc)}
-          {fieldRow("Unit", material.unit)}
-          {fieldRow("Currency", material.currency)}
-          {fieldRow("Standard Cost", material.standardCost ? `${material.standardCost.toLocaleString("th-TH")} ${material.currency.split(":")[0].trim()}` : undefined)}
-          {fieldRow("Quantity Unit Pack", material.quantityUnitPack)}
+          {fieldRow("หน่วยนับ", material.unit)}
+          {fieldRow("สกุลเงิน", material.currency)}
+          {fieldRow("ราคามาตรฐาน", material.standardCost ? `${material.standardCost.toLocaleString("th-TH")} ${material.currency.split(":")[0].trim()}` : undefined)}
+          {fieldRow("จำนวนต่อหน่วยบรรจุ", material.quantityUnitPack)}
           {fieldRow("GPSC", material.gpsc)}
           {fieldRow("UNSPSC", material.unspsc)}
-          {fieldRow("Technical Spec", material.technicalSpecNo)}
-          {fieldRow("Service Life", material.serviceLife)}
-          {fieldRow("Shelf Life", material.shelfLife)}
+          {fieldRow("เอกสารคุณลักษณะ", material.technicalSpecNo)}
+          {fieldRow("อายุใช้งาน", material.serviceLife)}
+          {fieldRow("อายุจัดเก็บ", material.shelfLife)}
         </div>
       </DetailSection>
 
-      <DetailSection title="ข้อมูล LMIS Master">
+      <DetailSection title="ข้อมูลหลักจาก LMIS">
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
-          {fieldRow("Organization ID", material.organizationId)}
-          {fieldRow("Organization Code", material.organizationCode)}
-          {fieldRow("Organization Name", material.organizationName)}
-          {fieldRow("Structure ID", material.structureId)}
-          {fieldRow("Item Type", [material.itemTypeCode, material.itemTypeName].filter(Boolean).join(" : "))}
-          {fieldRow("Category", [material.categoryCode, material.categoryName].filter(Boolean).join(" : "))}
-          {fieldRow("Primary UOM", material.primaryUomCode)}
-          {fieldRow("Status", material.status)}
-          {fieldRow("Country Code", material.countryCode)}
-          {fieldRow("Lot Control Code", material.lotControlCode)}
-          {fieldRow("Serial Control Code", material.serialNumberControlCode)}
-          {fieldRow("EID Control Code", material.eidControlCode)}
-          {fieldRow("Application Code", material.applicationCode)}
-          {fieldRow("Creation Date", material.creationDate)}
-          {fieldRow("Last Update Date", material.lastUpdateDate)}
-          <div className="lg:col-span-3">{fieldRow("Specifications", material.specifications)}</div>
+          {fieldRow("รหัสหน่วยงาน", material.organizationId)}
+          {fieldRow("รหัสคลัง/หน่วย", material.organizationCode)}
+          {fieldRow("ชื่อคลัง/หน่วย", material.organizationName)}
+          {fieldRow("รหัสโครงสร้าง", material.structureId)}
+          {fieldRow("ประเภทพัสดุ", [material.itemTypeCode, material.itemTypeName].filter(Boolean).join(" : "))}
+          {fieldRow("หมวดพัสดุ", [material.categoryCode, material.categoryName].filter(Boolean).join(" : "))}
+          {fieldRow("หน่วยนับหลัก", material.primaryUomCode)}
+          {fieldRow("สถานะ", material.status)}
+          {fieldRow("รหัสประเทศ", material.countryCode)}
+          {fieldRow("รหัสควบคุม Lot", material.lotControlCode)}
+          {fieldRow("รหัสควบคุม Serial", material.serialNumberControlCode)}
+          {fieldRow("รหัสควบคุม EID", material.eidControlCode)}
+          {fieldRow("รหัสระบบงาน", material.applicationCode)}
+          {fieldRow("วันที่สร้าง", material.creationDate)}
+          {fieldRow("วันที่ปรับปรุงล่าสุด", material.lastUpdateDate)}
+          <div className="lg:col-span-3">{fieldRow("คุณลักษณะ/รายละเอียด", material.specifications)}</div>
         </div>
       </DetailSection>
 
-      <DetailSection title="สายวิทยาการ/คลัง">
+      <DetailSection title="สายวิทยาการและข้อมูลประกอบ">
         <div className="grid grid-cols-1 gap-2">
-          {fieldRow("สายวิทยาการ", material.warehouseOwner)}
-          {fieldRow("warehouseOwner", material.warehouseOwner)}
-          {fieldRow("วิธีการกำหนดหมายเลข", material.numberingMethod)}
+          {fieldRow("สายวิทยาการ/เจ้าของคลัง", material.warehouseOwner)}
+          {fieldRow("วิธีกำหนดหมายเลข", material.numberingMethod)}
           {fieldRow("ประเทศผู้ผลิต", material.manufacturerCountry)}
           {fieldRow("ชื่อทางการค้า", material.tradeName)}
           {fieldRow("ชื่อสามัญ", material.commonName)}
@@ -584,7 +636,7 @@ function MaterialDetailView({
           {fieldRow("SRD", material.srdCode)}
           {fieldRow("ชื่อแบบบริภัณฑ์หลัก", material.srdName)}
           {fieldRow("วันสิ้นสุดการใช้งาน", material.mainEquipmentEndDate)}
-          {fieldRow("รายการหลักหรือไม่", material.isMainItem ? "ใช่" : "ไม่ใช่")}
+          {fieldRow("เป็นรายการหลัก", material.isMainItem ? "ใช่" : "ไม่ใช่")}
           {fieldRow("DODIC", material.dodic)}
           {fieldRow("T.O. Name / Vol / Chapter / Fig", [material.toName, material.toVol, material.toChapter, material.toFig].filter(Boolean).join(" / "))}
           {fieldRow("MMAC", material.mmac)}
@@ -607,7 +659,7 @@ function MaterialDetailView({
             ))}
           </div>
         ) : (
-          <p className="text-sm text-slate-500">ยังไม่มี related NSNs ใน mock data</p>
+          <p className="text-sm text-slate-500">ยังไม่พบหมายเลขพัสดุใกล้เคียงในชุดข้อมูลปัจจุบัน</p>
         )}
       </DetailSection>
 
@@ -658,7 +710,7 @@ function SrdMaterialsView({
       </section>
 
       <section className="rounded-lg bg-cyan-50 p-3 text-sm leading-6 text-navy">
-        รายการนี้จำลองการค้นจาก field <b>รหัสแบบบริภัณฑ์หลัก (SRD)</b> ใน Supply Catalog เพื่อดูว่ามีพัสดุอะไรอยู่ภายใต้แบบบริภัณฑ์รหัสเดียวกันบ้าง
+        รายการนี้ค้นจากรหัสแบบบริภัณฑ์หลัก (SRD) เพื่อแสดงพัสดุที่อยู่ภายใต้แบบบริภัณฑ์เดียวกัน
       </section>
 
       {materials.length ? (
@@ -690,7 +742,7 @@ function SrdMaterialsView({
       ) : (
         <EmptyState
           title="ไม่พบพัสดุใน SRD นี้"
-          description="ในข้อมูล mock ยังไม่มีรายการอื่นที่ใช้รหัสแบบบริภัณฑ์หลักเดียวกัน"
+          description="ยังไม่พบรายการอื่นที่ใช้รหัสแบบบริภัณฑ์หลักเดียวกันในชุดข้อมูลปัจจุบัน"
         />
       )}
     </div>
@@ -746,12 +798,24 @@ function RequisitionView({ material, requisitions, loading, onNewSearch, onSimil
   );
 }
 
-function HistoryView({ history, onOpen, onClear }: { history: SearchHistoryItem[]; onOpen: (item: SearchHistoryItem) => void; onClear: () => void }) {
+function HistoryView({
+  mode,
+  apiConfigured,
+  history,
+  onOpen,
+  onClear
+}: {
+  mode: "lmis" | "demo";
+  apiConfigured: boolean;
+  history: SearchHistoryItem[];
+  onOpen: (item: SearchHistoryItem) => void;
+  onClear: () => void;
+}) {
   return (
     <div className="space-y-4">
-      <DemoModeBanner />
+      <DataSourceBanner mode={mode} apiConfigured={apiConfigured} />
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-black text-navy">ประวัติจาก localStorage</h2>
+        <h2 className="text-sm font-black text-navy">ประวัติในเครื่องนี้</h2>
         <button type="button" onClick={onClear} className="rounded-full bg-white px-3 py-2 text-xs font-bold text-rose-600 shadow-sm">
           ล้างประวัติ
         </button>
@@ -774,34 +838,37 @@ function HistoryView({ history, onOpen, onClear }: { history: SearchHistoryItem[
           ))}
         </div>
       ) : (
-        <EmptyState title="ยังไม่มีประวัติ" description="เมื่อกดตรวจสอบใบเบิก ระบบจะบันทึกชื่อพัสดุ NSN เวลา และผลการค้นหาไว้ใน localStorage" />
+        <EmptyState title="ยังไม่มีประวัติ" description="เมื่อกดตรวจสอบใบเบิก ระบบจะบันทึกชื่อพัสดุ NSN เวลา และผลการค้นหาไว้ในเครื่องนี้" />
       )}
     </div>
   );
 }
 
-function ProfileView({ email, onLogout }: { email: string; onLogout: () => void }) {
+function ProfileView({ user, apiConfigured, onLogout }: { user: AuthenticatedUser; apiConfigured: boolean; onLogout: () => void }) {
+  const responsibilitySummary = user.responsibilities.length ? user.responsibilities.map((item) => item.responsibilityName).join(", ") : "อ่านข้อมูล INVS";
+
   return (
     <div className="space-y-4 lg:grid lg:grid-cols-[360px_1fr] lg:gap-4 lg:space-y-0">
       <section className="rounded-lg bg-navy p-5 text-white shadow-glow">
         <div className="grid h-16 w-16 place-items-center rounded-lg bg-cyan-300/15 text-xl font-black text-sky-cyan">RT</div>
-        <h2 className="mt-4 text-xl font-black">น.ท. Demo User</h2>
-        <p className="mt-1 text-sm text-blue-100">ผู้ใช้งาน demo / LMIS Mobile Mask</p>
+        <h2 className="mt-4 text-xl font-black">{user.employeeName}</h2>
+        <p className="mt-1 text-sm text-blue-100">{user.organizationName || "กองทัพอากาศ"} / LMIS INVS Mobile</p>
         <button type="button" onClick={onLogout} className="mt-5 hidden min-h-12 w-full rounded-lg bg-rose-600 text-sm font-black text-white lg:block">
-          Logout
+          ออกจากระบบ
         </button>
       </section>
       <section className="rounded-lg bg-white p-4 shadow-sm">
         <div className="grid gap-2">
-          {fieldRow("ชื่อผู้ใช้งาน", "น.ท. Demo User")}
-          {fieldRow("หน่วย", "กองทัพอากาศ / RTAF SUPER APPS")}
-          {fieldRow("email", email)}
-          {fieldRow("สิทธิ์", "ผู้ดูแลระบบ/ผู้ใช้งาน demo")}
-          {fieldRow("Mode", "Demo Mode")}
+          {fieldRow("ชื่อผู้ใช้งาน", user.userName)}
+          {fieldRow("อีเมล", user.email)}
+          {fieldRow("หน่วยงาน", user.organizationName || user.organizationCode)}
+          {fieldRow("แผนก/โครงสร้าง", user.departmentName || user.departmentCode)}
+          {fieldRow("สิทธิ์ใช้งาน", responsibilitySummary)}
+          {fieldRow("แหล่งข้อมูล", user.mode === "lmis" ? "LMIS API" : apiConfigured ? "ข้อมูลตัวอย่างสำรอง" : "ข้อมูลตัวอย่าง")}
         </div>
       </section>
       <button type="button" onClick={onLogout} className="min-h-12 w-full rounded-lg bg-rose-600 text-sm font-black text-white lg:hidden">
-        Logout
+        ออกจากระบบ
       </button>
     </div>
   );
