@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: linear-gradient(180deg, #f4f8fb 0%, #eef6fb 48%, #f8fbff 100%);
+  color: #0d1b2a;
+  font-family: "Sarabun", "TH Sarabun New", "Noto Sans Thai", "Leelawadee UI", "Tahoma", sans-serif;
+  font-feature-settings: "liga" 1, "kern" 1;
+  text-rendering: geometricPrecision;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+input,
+select {
+  background-color: #fbfdff;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-scrollbar {
+  scrollbar-width: none;
+}
+
+.mobile-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}

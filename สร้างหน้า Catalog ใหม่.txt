@@ -1,0 +1,514 @@
+คุณคือ Senior Full-stack Developer, Mobile UX Designer และ System Analyst ให้สร้าง Demo Web Application แบบ Mobile-first สำหรับ Smartphone โดยเฉพาะ ภายใต้แนวคิด
+
+“LMIS Supply Catalog Mobile Mask for RTAF SUPER APPS”
+
+เป้าหมาย:
+สร้าง web-based demo ที่เป็น “หน้ากากใหม่” สำหรับใช้งานฟังก์ชันพัสดุของ LMIS บนมือถือ โดยอ้างอิงข้อมูลและ logic จากหน้า LMIS WEB Application เดิมในระบบ INVS > Supply Catalogs แต่ให้ออกแบบ UI/UX ใหม่ให้ทันสมัย เท่ ใช้งานง่าย และเหมาะกับ RTAF SUPER APPS
+
+ขอบเขต Demo:
+
+* เป็น Demo ก่อน ยังไม่เชื่อมต่อฐานข้อมูล LMIS จริง
+* ใช้ mock data ภายในระบบ
+* ออกแบบให้รองรับการเปลี่ยนจาก mock data ไปเป็นข้อมูลจริงจาก LMIS/Oracle/API ได้ภายหลัง
+* ห้าม hardcode credential จริง
+* ห้ามเขียนกลับฐานข้อมูลจริง
+* ให้ทำเป็น read-only demo สำหรับค้นหา ตรวจสอบ และแสดงสถานะเท่านั้น
+
+Tech Stack:
+
+* Next.js + TypeScript
+* Tailwind CSS
+* ใช้ React component แบบแยกส่วนชัดเจน
+* รองรับ PWA/mobile web ได้
+* ใช้ mock repository ก่อน
+* เตรียม adapter layer สำหรับ future LMIS API หรือ Oracle view
+* ให้ project รันได้ด้วย npm install และ npm run dev
+
+แนวคิด UI/UX:
+ออกแบบใหม่จากหน้า LMIS เดิมที่เป็น desktop form ให้กลายเป็น mobile app experience โดยไม่ต้อง copy หน้าจอเดิมตรง ๆ แต่ต้องเก็บ field สำคัญของระบบเดิมไว้
+
+Style:
+
+* โทนสีหลัก: navy blue, air force blue, white, cyan accent
+* ให้ความรู้สึกเป็นระบบราชการ/กองทัพอากาศที่ทันสมัย
+* ใช้ card, chip, badge, bottom navigation, search bar, timeline
+* ปุ่มต้องใหญ่พอสำหรับนิ้วแตะ
+* อ่านง่ายบนหน้าจอมือถือ 390–430px
+* ห้ามทำ desktop ย่อส่วน
+* ให้มี animation เล็กน้อย เช่น loading, card transition, skeleton
+* ภาษาไทยเป็นหลัก มีคำอังกฤษกำกับเฉพาะ field เช่น NSN, FSC, FSG, NIIN, Part Number
+
+Reference จาก LMIS เดิม:
+หน้าจอเดิมคือ INVS > จัดทำสมุดรายการพัสดุ > พัสดุ (Supply Catalogs) มี field สำคัญดังนี้
+
+Search Fields:
+
+* หมายเลขพัสดุ (NSN)
+* ชื่อพัสดุ (Name)
+* รหัสประเภทพัสดุ (FSC)
+* รหัสหมวดพัสดุ (FSG)
+* NIIN
+* Part Number
+* INC
+* ASSET TYPE
+* สถานะพัสดุ (ERRCD)
+* UNSPSC
+* GPSC
+* รหัสแบบบริภัณฑ์หลัก (SRD)
+* เลขที่คุณลักษณะเฉพาะทางเทคนิค
+
+Control Flags:
+
+* LOT Control
+* พัสดุใช้คงรูป/พัสดุในอัตราจ่าย
+* ห้ามเบิกจ่าย
+* อาภรณ์ภัณฑ์
+* เครื่องวัด
+* ยุทธภัณฑ์
+* งดจ่าย
+* งดเบิก
+* งดรับ
+* เชื้อเพลิง
+* อาวุธ/กระสุน/วัตถุระเบิด
+* ควบคุม CAD/PAD
+* S/N Control/บริภัณฑ์/รหัสสินทรัพย์
+
+Detail Fields:
+
+* สายวิทยาการ
+* วิธีการกำหนดหมายเลข
+* ประเภทพัสดุ (FSC)
+* หมวดพัสดุ (FSG)
+* ประเทศผู้ผลิต
+* หมายเลขพัสดุ (NSN)
+* ชื่อพัสดุ
+* ชื่อทางการค้า
+* ชื่อสามัญ
+* SRD งานซ่อมบำรุง
+* Currency เช่น THB
+* ERRCD
+* หน่วยนับ (UI) เช่น EA : Each
+* Asset Type
+* NIIN
+* GPSC
+* UNSPSC
+* Quantity Unit Pack
+* อายุการใช้งาน Service Life / Shelf Life
+* INC
+* DODIC
+* T.O. Name / T.O. Vol / T.O. Chapter / T.O. Fig
+* MMAC
+* แบบบริภัณฑ์หลัก
+* คุณลักษณะเฉพาะ
+* รายละเอียดเพิ่มเติม
+
+User Flow หลัก:
+
+1. Login จำลอง
+2. Home ของ RTAF SUPER APPS
+3. เลือกฟังก์ชัน “พัสดุ”
+4. ค้นหาพัสดุด้วยชื่อพัสดุ หรือ NSN
+5. หากพบรายการตรง ให้แสดงผลทันที
+6. หากไม่พบรายการตรง ให้แสดงรายการที่คล้ายกันให้เลือก
+7. เมื่อเลือกพัสดุ ให้แสดงรายละเอียดพัสดุแบบ mobile card
+8. แสดงหมายเลขพัสดุหลักและหมายเลขใกล้เคียง
+9. เลือก NSN เพื่อตรวจสอบว่ามีใบเบิกหรือไม่
+10. แสดงสถานะใบเบิกเป็น timeline
+
+หน้าที่ต้องสร้าง:
+
+1. Login Page
+
+* Logo mock: LMIS / RTAF SUPER APPS
+* ช่อง RTAF Email
+* ช่อง Password
+* ตรวจสอบ mock login:
+
+  * email ต้องลงท้ายด้วย @rtaf.mi.th
+  * password ใส่อะไรก็ได้แต่ต้องไม่ว่าง
+* แสดง badge “Demo Mode”
+* หลัง login ไปหน้า Home
+
+2. Home Page
+
+* Header: RTAF SUPER APPS
+* Card ฟังก์ชัน “พัสดุ”
+* คำอธิบาย: “ค้นหาพัสดุ ตรวจสอบหมายเลขพัสดุ และสถานะใบเบิก”
+* Quick action:
+
+  * ค้นหาชื่อพัสดุ
+  * ค้นหา NSN
+  * ประวัติการค้นหา
+* Bottom navigation:
+
+  * Home
+  * Search
+  * History
+  * Profile
+
+3. Search Material Page
+   ออกแบบใหม่ให้มือถือใช้ง่าย:
+
+* Search bar ขนาดใหญ่
+* Toggle search mode:
+
+  * ค้นหาด้วยชื่อพัสดุ
+  * ค้นหาด้วย NSN
+  * ค้นหาด้วย Part Number
+* Placeholder:
+
+  * “เช่น ฝาครอบ, ยางล้อ, ไส้กรอง, แบตเตอรี่”
+* Filter แบบ collapsible:
+
+  * FSC
+  * FSG
+  * ERRCD
+  * Asset Type
+  * Control flags
+* ปุ่มค้นหา
+* Auto suggestion ระหว่างพิมพ์
+* Fuzzy search ภาษาไทย
+* Loading skeleton
+
+Search Logic:
+
+* normalizeThaiText(text)
+
+  * trim
+  * lower case
+  * ลบช่องว่างซ้ำ
+  * รองรับคำบางส่วน
+* calculateSimilarity(input, target)
+
+  * ทำ custom similarity หรือ Levenshtein distance
+* searchMaterials(query)
+
+  * คืน exactMatches
+  * คืน similarMatches
+  * คืน nsnCandidates
+
+กรณีพบตรง:
+
+* ไปหน้า Material Detail
+
+กรณีไม่พบตรง:
+
+* แสดง Empty State:
+  “ไม่พบชื่อพัสดุที่ตรงกัน”
+* แสดง “รายการที่ใกล้เคียง”
+* แต่ละรายการเป็น card แสดง:
+
+  * ชื่อพัสดุ
+  * NSN
+  * FSC/FSG
+  * หน่วยนับ
+  * คะแนนความใกล้เคียง เช่น 86%
+  * ปุ่มเลือก
+
+4. Material Detail Page
+   ออกแบบเป็น mobile detail card:
+
+* Header card:
+
+  * ชื่อพัสดุ
+  * NSN หลัก
+  * Badge ERRCD
+  * Badge Asset Type
+* Section: ข้อมูลทั่วไป
+
+  * NSN
+  * NIIN
+  * FSC
+  * FSG
+  * Part Number
+  * INC
+  * Unit
+  * Currency
+  * Quantity Unit Pack
+* Section: สายวิทยาการ/คลัง
+
+  * สายวิทยาการ
+  * warehouseOwner
+  * วิธีการกำหนดหมายเลข
+* Section: รหัสควบคุมพัสดุ
+
+  * แสดง control flags เป็น chips
+  * เช่น ห้ามเบิกจ่าย, S/N Control, LOT Control, ยุทธภัณฑ์
+* Section: แบบบริภัณฑ์หลัก
+
+  * SRD
+  * ชื่อแบบบริภัณฑ์หลัก
+  * วันสิ้นสุดการใช้งาน ถ้ามี
+  * รายการหลักหรือไม่
+* Section: หมายเลขพัสดุใกล้เคียง
+
+  * แสดง related NSNs เป็น card
+  * แสดงเหตุผลความใกล้เคียง เช่น ชื่อคล้ายกัน, FSC เดียวกัน, Part Number ใกล้เคียง
+  * กดเลือก NSN ได้
+* CTA Button:
+
+  * “ตรวจสอบใบเบิก”
+  * “บันทึกในประวัติ”
+  * “ค้นหาใหม่”
+
+5. Requisition Status Page
+   รับ NSN แล้วตรวจใน mock requisition database
+
+ถ้าพบใบเบิก:
+
+* แสดง badge “พบใบเบิก”
+* แสดงข้อมูล:
+
+  * เลขที่ใบเบิก
+  * วันที่สร้างใบเบิก
+  * หน่วยที่เบิก
+  * จำนวนที่เบิก
+  * หน่วยนับ
+  * สถานะปัจจุบัน
+  * ผู้อนุมัติ mock
+  * คลังที่ดำเนินการ
+* แสดง timeline:
+
+  1. สร้างใบเบิก
+  2. รออนุมัติ
+  3. อนุมัติแล้ว
+  4. คลังดำเนินการ
+  5. จ่ายพัสดุ
+  6. รับพัสดุแล้ว
+* currentStep ต้องทำให้ timeline highlight ได้
+
+ถ้าไม่พบใบเบิก:
+
+* แสดง badge “ยังไม่พบใบเบิก”
+* แสดงคำแนะนำ:
+  “ตรวจสอบชื่อพัสดุ หมายเลขพัสดุ หรือ Part Number อีกครั้ง”
+* ปุ่ม:
+
+  * ค้นหาใหม่
+  * ดูหมายเลขใกล้เคียง
+
+6. History Page
+
+* เก็บประวัติใน localStorage
+* แสดง:
+
+  * ชื่อพัสดุ
+  * NSN
+  * เวลาค้นหา
+  * ผล: พบใบเบิก / ไม่พบใบเบิก
+* กดดูผลย้อนหลังได้
+* ล้างประวัติได้
+
+7. Profile Page
+
+* แสดงข้อมูล mock user:
+
+  * ชื่อผู้ใช้งาน
+  * หน่วย
+  * email
+  * สิทธิ์: ผู้ดูแลระบบ/ผู้ใช้งาน demo
+* แสดง “Demo Mode”
+* ปุ่ม Logout
+
+Mock Data:
+สร้าง mockData.ts อย่างน้อย 20 รายการ โดยให้มีโครงสร้างนี้
+
+Material:
+
+* id
+* itemNameTh
+* itemNameEn
+* nsn
+* niin
+* fsc
+* fsg
+* partNumbers
+* inc
+* errcd
+* assetType
+* unit
+* currency
+* quantityUnitPack
+* gpsc
+* unspsc
+* srdCode
+* srdName
+* warehouseOwner
+* numberingMethod
+* manufacturerCountry
+* tradeName
+* commonName
+* controlFlags
+* relatedNsns
+* synonyms
+* technicalSpecNo
+* description
+
+ตัวอย่างรายการ mock:
+
+1. ฝาครอบแรงเคลื่อนขนาด 0.28 x 0.50 หนา 0.05
+2. ยางล้ออากาศยาน
+3. ยางล้อเครื่องบิน
+4. ไส้กรองน้ำมัน
+5. ไส้กรองอากาศ
+6. แบตเตอรี่อากาศยาน
+7. น้ำมันหล่อลื่น
+8. สายไฟอากาศยาน
+9. หลอดไฟสัญญาณ
+10. ลูกปืน
+11. ซีลยาง
+12. น็อตยึด
+13. แผ่นกรองฝุ่น
+14. วาล์วควบคุมแรงดัน
+15. สายไฮดรอลิก
+16. ปะเก็น
+17. สวิตช์ควบคุม
+18. ท่ออ่อน
+19. อุปกรณ์ยึดจับ
+20. ฝาครอบป้องกัน
+
+ให้ใส่ตัวอย่างจากภาพ:
+
+* NSN: 5335357070100
+* NIIN: 357070100
+* FSC: 5335
+* FSG: 53
+* ERRCD: XB3
+* Unit: EA : Each
+* Currency: THB : บาท
+* สายวิทยาการ: กรมช่างโยธาทหารอากาศ หรือ mock owner ตามข้อมูลภาพ
+* Asset Type: ไม่ระบุ
+* GPSC ตัวอย่าง: 99000031BI500
+
+Requisition Mock Data:
+สร้างอย่างน้อย 12 ใบเบิก
+Requisition:
+
+* requisitionId
+* requisitionNo
+* nsn
+* itemNameTh
+* requestUnit
+* quantity
+* unit
+* createdDate
+* currentStatus
+* currentStep
+* warehouse
+* approver
+* timelineSteps
+
+สถานะที่ต้องมี:
+
+* รออนุมัติ
+* อนุมัติแล้ว
+* คลังรับเรื่อง
+* คลังดำเนินการ
+* จ่ายพัสดุแล้ว
+* รับพัสดุแล้ว
+* ยกเลิกใบเบิก
+
+Architecture:
+ให้แยก folder ดังนี้
+
+/src/app
+/src/components
+/src/components/mobile
+/src/components/catalog
+/src/components/requisition
+/src/lib
+/src/lib/mockData.ts
+/src/lib/types.ts
+/src/lib/search.ts
+/src/lib/repository.ts
+/src/lib/mockRepository.ts
+/src/lib/lmisRepository.ts
+/src/lib/localStorage.ts
+/src/styles
+
+Repository Pattern:
+สร้าง interface ชื่อ CatalogRepository:
+
+* searchMaterials(query, filters)
+* getMaterialById(id)
+* getMaterialByNsn(nsn)
+* getNsnCandidates(materialId)
+* getRequisitionStatusByNsn(nsn)
+
+สร้าง MockCatalogRepository ที่ใช้ mockData
+
+สร้าง LmisRepository สำหรับอนาคต โดยยังไม่ต้องเชื่อมต่อจริง แต่ใส่ TODO และ pseudo query แบบปลอดภัย
+
+ตัวอย่าง pseudo query ใน comment:
+SELECT item_id, item_name_th, nsn, niin, fsc, fsg, part_no, inc, errcd, asset_type, unit_code, warehouse_owner
+FROM V_LMIS_MATERIAL_CATALOG
+WHERE normalized_item_name LIKE :query
+OR nsn = :nsn
+OR part_no LIKE :partNo
+
+SELECT requisition_no, nsn, request_unit, quantity, unit_code, status, created_date, warehouse
+FROM V_LMIS_REQUISITION_STATUS
+WHERE nsn = :nsn
+ORDER BY created_date DESC
+
+ข้อสำคัญ:
+
+* ต้องใช้ parameterized query เท่านั้น
+* ห้าม string concatenation สำหรับ SQL
+* ควรเชื่อมผ่าน API Gateway หรือ backend service ไม่ให้ mobile web ต่อ DB ตรง
+* ควรใช้ read-only view สำหรับข้อมูลจริง
+* ไม่ต้อง implement Oracle จริงใน Demo
+
+Component ที่ต้องมี:
+
+* AppShell
+* MobileHeader
+* BottomNav
+* SearchBar
+* FilterSheet
+* MaterialCard
+* SimilarityBadge
+* ControlFlagChips
+* NsnCandidateCard
+* RequisitionStatusCard
+* Timeline
+* EmptyState
+* LoadingSkeleton
+* DemoModeBanner
+
+README.md ต้องอธิบาย:
+
+* วิธีติดตั้ง
+* วิธีรัน
+* วิธี build
+* โครงสร้าง project
+* วิธีเปลี่ยน mock data เป็น LMIS API
+* data model ที่ mapping กับ LMIS field
+* ข้อจำกัดของ Demo
+* Security notes สำหรับการต่อระบบจริง
+
+Acceptance Criteria:
+
+* npm install สำเร็จ
+* npm run dev แล้วเปิดใช้งานได้
+* UI ต้องเหมาะกับมือถือจริง
+* Login mock ได้
+* ค้นหาด้วยชื่อพัสดุได้
+* ค้นหาด้วย NSN ได้
+* พิมพ์ผิดแล้วมีรายการใกล้เคียง
+* เลือกพัสดุแล้วเห็นรายละเอียดครบ
+* เห็น field สำคัญจาก LMIS เช่น NSN, FSC, FSG, NIIN, ERRCD, Asset Type, Unit, SRD, control flags
+* เลือก NSN แล้วตรวจใบเบิกได้
+* มีทั้งกรณีพบใบเบิกและไม่พบใบเบิก
+* มี History จาก localStorage
+* มี Demo Mode banner ชัดเจน
+* โค้ดแยกชั้นเพื่อรองรับข้อมูลจริงในอนาคต
+* หน้าตาต้องดูดีพอสำหรับใช้สาธิตแนวคิดต่อผู้บังคับบัญชา
+
+หลังสร้างเสร็จ ให้สรุป:
+
+1. ไฟล์สำคัญที่สร้าง
+2. วิธีรัน
+3. วิธีเพิ่ม mock data
+4. จุดที่ต้องแก้เพื่อเชื่อม LMIS จริง
+5. ข้อเสนอแนะสำหรับ Phase ถัดไป
